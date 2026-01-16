@@ -27,7 +27,7 @@ $recent_jobs_stmt = $pdo->query("
 $recent_jobs = $recent_jobs_stmt->fetchAll();
 ?>
 <header
-  class="bg-gradient-to-r from-violet-600/90 via-fuchsia-600/90 to-pink-500/90 border-b border-white/10 h-16 flex items-center justify-between px-4 lg:px-8 shrink-0 sticky top-0 z-40 transition-all duration-300 shadow-lg backdrop-blur-sm">
+  class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-900 border-b border-white/10 h-16 flex items-center justify-between px-4 lg:px-8 shrink-0 sticky top-0 z-40 transition-all duration-300 shadow-lg backdrop-blur-sm">
 
   <div class="flex items-center gap-4">
     <!-- Hamburger for Mobile -->
@@ -72,7 +72,7 @@ $recent_jobs = $recent_jobs_stmt->fetchAll();
         style="display: none;">
 
         <!-- Header -->
-        <div class="bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3">
+        <div class="bg-gradient-to-r from-slate-800 to-indigo-800 px-4 py-3">
           <h3 class="text-white font-bold text-sm">งานใหม่ (24 ชั่วโมงล่าสุด)</h3>
         </div>
 

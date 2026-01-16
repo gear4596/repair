@@ -86,15 +86,16 @@ $stmt = $pdo->prepare("
                )
            ) AS mechanics_list,
             (
-                SELECT SUM(session_seconds)
-                FROM (
-                    SELECT DISTINCT started_at, COALESCE(ended_at, NOW()) as end_at,
-                           TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, NOW())) as session_seconds,
-                           job_id
-                    FROM job_mechanic_logs
-                    WHERE YEAR(started_at) >= 2000
-                ) as sessions
-                WHERE sessions.job_id = j.id
+               CASE 
+                   WHEN j.status = 'Fixing' THEN 
+                       COALESCE(j.work_duration, 0) + 
+                       TIMESTAMPDIFF(SECOND, 
+                           COALESCE(j.last_session_start, (SELECT MIN(started_at) FROM job_mechanic_logs WHERE job_id = j.id AND ended_at IS NULL)), 
+                           NOW()
+                       )
+                   ELSE 
+                       COALESCE(j.work_duration, 0)
+               END
             ) AS total_seconds,
             (
                 SELECT MIN(started_at)
@@ -166,14 +167,11 @@ foreach ($jobs as $j) {
 
         body {
             font-family: 'Sarabun', sans-serif;
-            background: var(--bg-body);
-            background-image:
-                radial-gradient(at 0% 0%, hsla(215, 90%, 92%, 1) 0, transparent 55%),
-                radial-gradient(at 100% 0%, hsla(210, 90%, 92%, 1) 0, transparent 55%),
-                radial-gradient(at 50% 100%, hsla(200, 90%, 94%, 1) 0, transparent 55%);
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
             margin: 0;
             color: var(--text-main);
-            min-height: 100vh;
         }
 
         /* Hide scrollbar */
@@ -190,14 +188,14 @@ foreach ($jobs as $j) {
 
         /* Navbar */
         .navbar {
-            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #312e81 100%);
             backdrop-filter: blur(20px);
             border-bottom: none;
             position: sticky;
             top: 0;
             z-index: 50;
             padding: 1.25rem 0;
-            box-shadow: 0 10px 30px -5px rgba(99, 102, 241, 0.3);
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.3);
         }
 
         .container {

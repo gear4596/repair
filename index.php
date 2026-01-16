@@ -155,10 +155,8 @@ $thai_months = [
 
         body {
             font-family: 'Sarabun', sans-serif;
-            background: #eef2f6;
-            background-image:
-                radial-gradient(at 0% 0%, hsla(210, 100%, 96%, 1) 0, transparent 50%),
-                radial-gradient(at 50% 100%, hsla(200, 100%, 96%, 1) 0, transparent 50%);
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+            background-attachment: fixed;
             margin: 0;
             color: #1e293b;
             min-height: 100vh;
@@ -509,8 +507,7 @@ $thai_months = [
             display: flex;
             align-items: center;
             gap: 12px;
-            margin-right: auto;
-            /* Push everything else to the right, but filters will override this with flex */
+            /* margin-right: auto; REMOVED to allow centering */
             flex-shrink: 0;
         }
 
@@ -535,8 +532,9 @@ $thai_months = [
             gap: 10px;
             align-items: center;
             flex-grow: 1;
-            justify-content: flex-end;
-            /* Align group to the right next to button */
+            justify-content: center;
+            /* Changed from flex-end to center */
+            /* Align group to the center */
         }
 
         .form-select {
@@ -569,7 +567,8 @@ $thai_months = [
             background: #fff;
             transition: all 0.2s;
             height: 40px;
-            width: 280px;
+            width: 220px;
+            /* Reduced from 280px */
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
         }
 
@@ -1174,68 +1173,72 @@ $thai_months = [
                         <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
                     </div>
 
-                    <div class="mechanic-badge-group" style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
-                            <?php
-                            $mechs = [];
-                            if (!empty($job['mechanic_details'])) {
-                                foreach (explode(',', $job['mechanic_details']) as $m_str) {
-                                    $parts = explode('|', $m_str);
-                                    if (count($parts) >= 2)
-                                        $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
-                                }
-                            } elseif (!empty($job['mechanic_name'])) {
-                                $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
+                    <div class="mechanic-badge-group"
+                        style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
+                        <?php
+                        $mechs = [];
+                        if (!empty($job['mechanic_details'])) {
+                            foreach (explode(',', $job['mechanic_details']) as $m_str) {
+                                $parts = explode('|', $m_str);
+                                if (count($parts) >= 2)
+                                    $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
                             }
+                        } elseif (!empty($job['mechanic_name'])) {
+                            $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
+                        }
 
-                            if (empty($mechs)): ?>
-                                     <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
-                                        <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
-                                     </div>
-                            <?php else: ?>
-                                    <div style="display: flex; align-items: center;">
-                                        <?php foreach ($mechs as $i => $m):
-                                            $zIndex = 10 - $i;
-                                            $margin = $i > 0 ? '-10px' : '0';
-                                            ?>
-                                                <div title="<?= htmlspecialchars($m['name']) ?>" 
-                                                     style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-                                                    <?php if (!empty($m['avatar'])): ?>
-                                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
-                                                    <?php else: ?>
-                                                            <span style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
-                                                    <?php endif; ?>
-                                                </div>
-                                        <?php endforeach; ?>
+                        if (empty($mechs)): ?>
+                            <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
+                            </div>
+                        <?php else: ?>
+                            <div style="display: flex; align-items: center;">
+                                <?php foreach ($mechs as $i => $m):
+                                    $zIndex = 10 - $i;
+                                    $margin = $i > 0 ? '-10px' : '0';
+                                    ?>
+                                    <div title="<?= htmlspecialchars($m['name']) ?>"
+                                        style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                        <?php if (!empty($m['avatar'])): ?>
+                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>"
+                                                style="width: 100%; height: 100%; object-fit: cover;">
+                                        <?php else: ?>
+                                            <span
+                                                style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
+                                        <?php endif; ?>
                                     </div>
-                                    <?php if (count($mechs) == 1): ?>
-                                            <span style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
-                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php if (count($mechs) == 1): ?>
+                                <span
+                                    style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
                             <?php endif; ?>
-                        </div>
-
-                        <div style="display: flex; gap: 8px;">
-                            <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn" style="flex-grow: 1;">
-                                ดูรายละเอียด
-                            </a>
-                            <a href="#" class="card-btn"
-                                style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
-                                onclick="confirmDelete(<?= $job['id'] ?>); return false;">
-                                <i class="fas fa-trash-alt"></i>
-                            </a>
-                        </div>
+                        <?php endif; ?>
                     </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn" style="flex-grow: 1;">
+                            ดูรายละเอียด
+                        </a>
+                        <a href="#" class="card-btn"
+                            style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
+                            onclick="confirmDelete(<?= $job['id'] ?>); return false;">
+                            <i class="fas fa-trash-alt"></i>
+                        </a>
+                    </div>
+                </div>
             <?php endforeach; ?>
 
             <?php if ($waiting_count > $waiting_limit): ?>
-                    <div style="text-align: center; padding: 16px;">
-                        <button onclick="toggleJobs('waiting', this)"
-                            style="background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); transition: all 0.3s ease; width: 100%;"
-                            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(245, 158, 11, 0.4)';"
-                            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(245, 158, 11, 0.3)';">
-                            <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $waiting_count ?> งาน)
-                        </button>
-                        <!-- Old link logic removed as requested -->
-                    </div>
+                <div style="text-align: center; padding: 16px;">
+                    <button onclick="toggleJobs('waiting', this)"
+                        style="background: linear-gradient(135deg, #f59e0b 0%, #dc2626 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); transition: all 0.3s ease; width: 100%;"
+                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(245, 158, 11, 0.4)';"
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(245, 158, 11, 0.3)';">
+                        <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $waiting_count ?> งาน)
+                    </button>
+                    <!-- Old link logic removed as requested -->
+                </div>
             <?php endif; ?>
         </div>
 
@@ -1249,10 +1252,10 @@ $thai_months = [
             </div>
 
             <?php if (empty($fixing)): ?>
-                    <div class="empty-state">
-                        <i class="fas fa-wrench"></i>
-                        <p>ไม่มีงานที่กำลังซ่อม</p>
-                    </div>
+                <div class="empty-state">
+                    <i class="fas fa-wrench"></i>
+                    <p>ไม่มีงานที่กำลังซ่อม</p>
+                </div>
             <?php endif; ?>
 
             <?php
@@ -1263,113 +1266,117 @@ $thai_months = [
                 $is_hidden = $f_index >= $f_limit;
                 $f_index++;
                 ?>
-                    <!-- Job Card -->
-                    <div class="job-card <?= $is_hidden ? 'hidden-job hidden-fixing' : '' ?>">
-                        <div class="card-top">
-                            <span class="status-pill"
-                                style="<?= strtolower($job['status']) == 'paused' ? 'background:#fee2e2; color:#ef4444;' : '' ?>">
-                                <i
-                                    class="fas <?= strtolower($job['status']) == 'paused' ? 'fa-pause-circle' : 'fa-wrench' ?>"></i>
-                                <?= strtolower($job['status']) == 'paused' ? 'พักงาน' : 'กำลังซ่อม' ?>
-                            </span>
-                            <span>
-                                <?= date('H:i', strtotime($job['received_at'])) ?> น.
-                            </span>
-                        </div>
-
-                        <div class="plate-box">
-                            <?= htmlspecialchars($job['license_plate']) ?>
-                        </div>
-
-                        <div class="model-box">
-                            <i class="fas fa-car-side"></i>
-                            <?= htmlspecialchars($job['model_year']) ?>
-                        </div>
-
-                        <?php
-                        $est_time = !empty($job['estimate_time']) ? $job['estimate_time'] : ($job['standard_time'] ?? 0);
-                        if ($est_time > 0):
-                            $sd = floor($est_time / 1440);
-                            $sh = floor(($est_time % 1440) / 60);
-                            $sm = $est_time % 60;
-                            ?>
-                                <div
-                                    style="font-size: 0.75rem; color: #64748b; margin-top: 5px; background: #f8fafc; padding: 4px 8px; border-radius: 6px; border: 1px dashed #cbd5e0;">
-                                    <i class="fas fa-stopwatch" style="color: #a0aec0;"></i> เวลามาตรฐาน:
-                                    <strong>
-                                        <?= $sd > 0 ? "{$sd} วัน " : "" ?>
-                                        <?= $sh > 0 ? "{$sh} ชม. " : "" ?>
-                                        <?= $sm > 0 ? "{$sm} น." : "" ?>
-                                    </strong>
-                                </div>
-                        <?php endif; ?>
-
-                        <div class="symptom-box"
-                            style="padding: 6px 10px; font-size: 0.85rem; opacity: 0.9; background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; margin-top: 8px;">
-                            <i class="fas fa-tag" style="color: #6366f1; margin-right: 5px; font-size: 0.85rem;"></i>
-                            <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
-                        </div>
-
-                        <div class="mechanic-badge-group" style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
-                            <?php
-                            $mechs = [];
-                            if (!empty($job['mechanic_details'])) {
-                                foreach (explode(',', $job['mechanic_details']) as $m_str) {
-                                    $parts = explode('|', $m_str);
-                                    if (count($parts) >= 2)
-                                        $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
-                                }
-                            } elseif (!empty($job['mechanic_name'])) {
-                                $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
-                            }
-
-                            if (empty($mechs)): ?>
-                                     <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
-                                        <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
-                                     </div>
-                            <?php else: ?>
-                                    <div style="display: flex; align-items: center;">
-                                        <?php foreach ($mechs as $i => $m):
-                                            $zIndex = 10 - $i;
-                                            $margin = $i > 0 ? '-10px' : '0';
-                                            ?>
-                                                <div title="<?= htmlspecialchars($m['name']) ?>" 
-                                                     style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-                                                    <?php if (!empty($m['avatar'])): ?>
-                                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
-                                                    <?php else: ?>
-                                                            <span style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
-                                                    <?php endif; ?>
-                                                </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                    <?php if (count($mechs) == 1): ?>
-                                            <span style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
-                                    <?php endif; ?>
-                            <?php endif; ?>
-                        </div>
-
-                        <div style="display: flex; gap: 8px;">
-                            <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn" style="flex-grow: 1;">
-                                ติดตามงานซ่อม
-                            </a>
-                            <a href="#" class="card-btn"
-                                style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
-                                onclick="confirmDelete(<?= $job['id'] ?>); return false;">
-                                <i class="fas fa-trash-alt"></i>
-                            </a>
-                        </div>
+                <!-- Job Card -->
+                <div class="job-card <?= $is_hidden ? 'hidden-job hidden-fixing' : '' ?>">
+                    <div class="card-top">
+                        <span class="status-pill"
+                            style="<?= strtolower($job['status']) == 'paused' ? 'background:#fee2e2; color:#ef4444;' : '' ?>">
+                            <i
+                                class="fas <?= strtolower($job['status']) == 'paused' ? 'fa-pause-circle' : 'fa-wrench' ?>"></i>
+                            <?= strtolower($job['status']) == 'paused' ? 'พักงาน' : 'กำลังซ่อม' ?>
+                        </span>
+                        <span>
+                            <?= date('H:i', strtotime($job['received_at'])) ?> น.
+                        </span>
                     </div>
+
+                    <div class="plate-box">
+                        <?= htmlspecialchars($job['license_plate']) ?>
+                    </div>
+
+                    <div class="model-box">
+                        <i class="fas fa-car-side"></i>
+                        <?= htmlspecialchars($job['model_year']) ?>
+                    </div>
+
+                    <?php
+                    $est_time = !empty($job['estimate_time']) ? $job['estimate_time'] : ($job['standard_time'] ?? 0);
+                    if ($est_time > 0):
+                        $sd = floor($est_time / 1440);
+                        $sh = floor(($est_time % 1440) / 60);
+                        $sm = $est_time % 60;
+                        ?>
+                        <div
+                            style="font-size: 0.75rem; color: #64748b; margin-top: 5px; background: #f8fafc; padding: 4px 8px; border-radius: 6px; border: 1px dashed #cbd5e0;">
+                            <i class="fas fa-stopwatch" style="color: #a0aec0;"></i> เวลามาตรฐาน:
+                            <strong>
+                                <?= $sd > 0 ? "{$sd} วัน " : "" ?>
+                                <?= $sh > 0 ? "{$sh} ชม. " : "" ?>
+                                <?= $sm > 0 ? "{$sm} น." : "" ?>
+                            </strong>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="symptom-box"
+                        style="padding: 6px 10px; font-size: 0.85rem; opacity: 0.9; background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; margin-top: 8px;">
+                        <i class="fas fa-tag" style="color: #6366f1; margin-right: 5px; font-size: 0.85rem;"></i>
+                        <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
+                    </div>
+
+                    <div class="mechanic-badge-group"
+                        style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
+                        <?php
+                        $mechs = [];
+                        if (!empty($job['mechanic_details'])) {
+                            foreach (explode(',', $job['mechanic_details']) as $m_str) {
+                                $parts = explode('|', $m_str);
+                                if (count($parts) >= 2)
+                                    $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
+                            }
+                        } elseif (!empty($job['mechanic_name'])) {
+                            $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
+                        }
+
+                        if (empty($mechs)): ?>
+                            <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
+                            </div>
+                        <?php else: ?>
+                            <div style="display: flex; align-items: center;">
+                                <?php foreach ($mechs as $i => $m):
+                                    $zIndex = 10 - $i;
+                                    $margin = $i > 0 ? '-10px' : '0';
+                                    ?>
+                                    <div title="<?= htmlspecialchars($m['name']) ?>"
+                                        style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                        <?php if (!empty($m['avatar'])): ?>
+                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>"
+                                                style="width: 100%; height: 100%; object-fit: cover;">
+                                        <?php else: ?>
+                                            <span
+                                                style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php if (count($mechs) == 1): ?>
+                                <span
+                                    style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn" style="flex-grow: 1;">
+                            ติดตามงานซ่อม
+                        </a>
+                        <a href="#" class="card-btn"
+                            style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
+                            onclick="confirmDelete(<?= $job['id'] ?>); return false;">
+                            <i class="fas fa-trash-alt"></i>
+                        </a>
+                    </div>
+                </div>
             <?php endforeach; ?>
             <?php if ($f_count > $f_limit): ?>
-                    <div style="text-align: center; padding: 16px;">
-                        <button onclick="toggleJobs('fixing', this)"
-                            style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); transition: all 0.3s ease; width: 100%;"
-                            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(59, 130, 246, 0.4)';"
-                            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(59, 130, 246, 0.3)';">
-                            <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $f_count ?> งาน)
-                        </button>
-                    </div>
+                <div style="text-align: center; padding: 16px;">
+                    <button onclick="toggleJobs('fixing', this)"
+                        style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); transition: all 0.3s ease; width: 100%;"
+                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(59, 130, 246, 0.4)';"
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(59, 130, 246, 0.3)';">
+                        <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $f_count ?> งาน)
+                    </button>
+                </div>
             <?php endif; ?>
         </div>
 
@@ -1383,10 +1390,10 @@ $thai_months = [
             </div>
 
             <?php if (empty($paused)): ?>
-                    <div class="empty-state">
-                        <i class="fas fa-pause-circle"></i>
-                        <p>ไม่มีงานที่พักไว้</p>
-                    </div>
+                <div class="empty-state">
+                    <i class="fas fa-pause-circle"></i>
+                    <p>ไม่มีงานที่พักไว้</p>
+                </div>
             <?php endif; ?>
 
             <?php
@@ -1397,111 +1404,115 @@ $thai_months = [
                 $is_hidden = $p_index >= $p_limit;
                 $p_index++;
                 ?>
-                    <!-- Job Card -->
-                    <div class="job-card <?= $is_hidden ? 'hidden-job hidden-paused' : '' ?>">
-                        <div class="card-top">
-                            <span class="status-pill" style="background:#fee2e2; color:#ef4444;">
-                                <i class="fas fa-pause-circle"></i> พักงาน
-                            </span>
-                            <span>
-                                <?= date('H:i', strtotime($job['received_at'])) ?> น.
-                            </span>
-                        </div>
-
-                        <div class="plate-box">
-                            <?= htmlspecialchars($job['license_plate']) ?>
-                        </div>
-
-                        <div class="model-box">
-                            <i class="fas fa-car-side"></i>
-                            <?= htmlspecialchars($job['model_year']) ?>
-                        </div>
-
-                        <?php
-                        $est_time = !empty($job['estimate_time']) ? $job['estimate_time'] : ($job['standard_time'] ?? 0);
-                        if ($est_time > 0):
-                            $sd = floor($est_time / 1440);
-                            $sh = floor(($est_time % 1440) / 60);
-                            $sm = $est_time % 60;
-                            ?>
-                                <div
-                                    style="font-size: 0.75rem; color: #64748b; margin-top: 5px; background: #f8fafc; padding: 4px 8px; border-radius: 6px; border: 1px dashed #cbd5e0;">
-                                    <i class="fas fa-stopwatch" style="color: #a0aec0;"></i> เวลามาตรฐาน:
-                                    <strong>
-                                        <?= $sd > 0 ? "{$sd} วัน " : "" ?>
-                                        <?= $sh > 0 ? "{$sh} ชม. " : "" ?>
-                                        <?= $sm > 0 ? "{$sm} น." : "" ?>
-                                    </strong>
-                                </div>
-                        <?php endif; ?>
-
-                        <div class="symptom-box"
-                            style="padding: 6px 10px; font-size: 0.85rem; opacity: 0.9; background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; margin-top: 8px;">
-                            <i class="fas fa-tag" style="color: #6366f1; margin-right: 5px; font-size: 0.85rem;"></i>
-                            <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
-                        </div>
-
-                        <div class="mechanic-badge-group" style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
-                            <?php
-                            $mechs = [];
-                            if (!empty($job['mechanic_details'])) {
-                                foreach (explode(',', $job['mechanic_details']) as $m_str) {
-                                    $parts = explode('|', $m_str);
-                                    if (count($parts) >= 2)
-                                        $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
-                                }
-                            } elseif (!empty($job['mechanic_name'])) {
-                                $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
-                            }
-
-                            if (empty($mechs)): ?>
-                                     <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
-                                        <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
-                                     </div>
-                            <?php else: ?>
-                                    <div style="display: flex; align-items: center;">
-                                        <?php foreach ($mechs as $i => $m):
-                                            $zIndex = 10 - $i;
-                                            $margin = $i > 0 ? '-10px' : '0';
-                                            ?>
-                                                <div title="<?= htmlspecialchars($m['name']) ?>" 
-                                                     style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-                                                    <?php if (!empty($m['avatar'])): ?>
-                                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
-                                                    <?php else: ?>
-                                                            <span style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
-                                                    <?php endif; ?>
-                                                </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                    <?php if (count($mechs) == 1): ?>
-                                            <span style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
-                                    <?php endif; ?>
-                            <?php endif; ?>
-                        </div>
-
-                        <div style="display: flex; gap: 8px;">
-                            <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn"
-                                style="flex-grow: 1; background: #fee2e2; color: #ef4444; border: 1px solid #fecaca;">
-                                จัดการงานต่อ
-                            </a>
-                            <a href="#" class="card-btn"
-                                style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
-                                onclick="confirmDelete(<?= $job['id'] ?>); return false;">
-                                <i class="fas fa-trash-alt"></i>
-                            </a>
-                        </div>
+                <!-- Job Card -->
+                <div class="job-card <?= $is_hidden ? 'hidden-job hidden-paused' : '' ?>">
+                    <div class="card-top">
+                        <span class="status-pill" style="background:#fee2e2; color:#ef4444;">
+                            <i class="fas fa-pause-circle"></i> พักงาน
+                        </span>
+                        <span>
+                            <?= date('H:i', strtotime($job['received_at'])) ?> น.
+                        </span>
                     </div>
+
+                    <div class="plate-box">
+                        <?= htmlspecialchars($job['license_plate']) ?>
+                    </div>
+
+                    <div class="model-box">
+                        <i class="fas fa-car-side"></i>
+                        <?= htmlspecialchars($job['model_year']) ?>
+                    </div>
+
+                    <?php
+                    $est_time = !empty($job['estimate_time']) ? $job['estimate_time'] : ($job['standard_time'] ?? 0);
+                    if ($est_time > 0):
+                        $sd = floor($est_time / 1440);
+                        $sh = floor(($est_time % 1440) / 60);
+                        $sm = $est_time % 60;
+                        ?>
+                        <div
+                            style="font-size: 0.75rem; color: #64748b; margin-top: 5px; background: #f8fafc; padding: 4px 8px; border-radius: 6px; border: 1px dashed #cbd5e0;">
+                            <i class="fas fa-stopwatch" style="color: #a0aec0;"></i> เวลามาตรฐาน:
+                            <strong>
+                                <?= $sd > 0 ? "{$sd} วัน " : "" ?>
+                                <?= $sh > 0 ? "{$sh} ชม. " : "" ?>
+                                <?= $sm > 0 ? "{$sm} น." : "" ?>
+                            </strong>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="symptom-box"
+                        style="padding: 6px 10px; font-size: 0.85rem; opacity: 0.9; background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; margin-top: 8px;">
+                        <i class="fas fa-tag" style="color: #6366f1; margin-right: 5px; font-size: 0.85rem;"></i>
+                        <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
+                    </div>
+
+                    <div class="mechanic-badge-group"
+                        style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
+                        <?php
+                        $mechs = [];
+                        if (!empty($job['mechanic_details'])) {
+                            foreach (explode(',', $job['mechanic_details']) as $m_str) {
+                                $parts = explode('|', $m_str);
+                                if (count($parts) >= 2)
+                                    $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
+                            }
+                        } elseif (!empty($job['mechanic_name'])) {
+                            $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
+                        }
+
+                        if (empty($mechs)): ?>
+                            <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
+                            </div>
+                        <?php else: ?>
+                            <div style="display: flex; align-items: center;">
+                                <?php foreach ($mechs as $i => $m):
+                                    $zIndex = 10 - $i;
+                                    $margin = $i > 0 ? '-10px' : '0';
+                                    ?>
+                                    <div title="<?= htmlspecialchars($m['name']) ?>"
+                                        style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                        <?php if (!empty($m['avatar'])): ?>
+                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>"
+                                                style="width: 100%; height: 100%; object-fit: cover;">
+                                        <?php else: ?>
+                                            <span
+                                                style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php if (count($mechs) == 1): ?>
+                                <span
+                                    style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn"
+                            style="flex-grow: 1; background: #fee2e2; color: #ef4444; border: 1px solid #fecaca;">
+                            จัดการงานต่อ
+                        </a>
+                        <a href="#" class="card-btn"
+                            style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
+                            onclick="confirmDelete(<?= $job['id'] ?>); return false;">
+                            <i class="fas fa-trash-alt"></i>
+                        </a>
+                    </div>
+                </div>
             <?php endforeach; ?>
             <?php if ($p_count > $p_limit): ?>
-                    <div style="text-align: center; padding: 16px;">
-                        <button onclick="toggleJobs('paused', this)"
-                            style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transition: all 0.3s ease; width: 100%;"
-                            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(239, 68, 68, 0.4)';"
-                            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(239, 68, 68, 0.3)';">
-                            <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $p_count ?> งาน)
-                        </button>
-                    </div>
+                <div style="text-align: center; padding: 16px;">
+                    <button onclick="toggleJobs('paused', this)"
+                        style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transition: all 0.3s ease; width: 100%;"
+                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(239, 68, 68, 0.4)';"
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(239, 68, 68, 0.3)';">
+                        <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $p_count ?> งาน)
+                    </button>
+                </div>
             <?php endif; ?>
         </div>
 
@@ -1523,140 +1534,144 @@ $thai_months = [
                 $is_hidden = $d_index >= $d_limit;
                 $d_index++;
                 ?>
-                    <!-- Job Card -->
-                    <div class="job-card <?= $is_hidden ? 'hidden-job hidden-done' : '' ?>">
-                        <div class="card-top">
-                            <span class="status-pill">
-                                <i class="fas fa-check-circle"></i> เสร็จสิ้น
-                            </span>
-                            <span>
-                                <?= date('H:i', strtotime($job['received_at'])) ?> น.
-                            </span>
-                        </div>
+                <!-- Job Card -->
+                <div class="job-card <?= $is_hidden ? 'hidden-job hidden-done' : '' ?>">
+                    <div class="card-top">
+                        <span class="status-pill">
+                            <i class="fas fa-check-circle"></i> เสร็จสิ้น
+                        </span>
+                        <span>
+                            <?= date('H:i', strtotime($job['received_at'])) ?> น.
+                        </span>
+                    </div>
 
-                        <div class="plate-box">
-                            <i class="fas fa-check" style="color: #10b981; font-size: 0.7em; margin-right: 5px;"></i>
-                            <?= htmlspecialchars($job['license_plate']) ?>
-                        </div>
+                    <div class="plate-box">
+                        <i class="fas fa-check" style="color: #10b981; font-size: 0.7em; margin-right: 5px;"></i>
+                        <?= htmlspecialchars($job['license_plate']) ?>
+                    </div>
 
-                        <div class="model-box">
-                            <i class="fas fa-car"></i> <?= htmlspecialchars($job['model_year']) ?>
-                        </div>
+                    <div class="model-box">
+                        <i class="fas fa-car"></i> <?= htmlspecialchars($job['model_year']) ?>
+                    </div>
 
-                        <?php
-                        // Calculate time using total_seconds from DB (Standardized)
-                        $disp_seconds = isset($job['total_seconds']) ? (int) $job['total_seconds'] : 0;
+                    <?php
+                    // Calculate time using total_seconds from DB (Standardized)
+                    $disp_seconds = isset($job['total_seconds']) ? (int) $job['total_seconds'] : 0;
 
-                        if ($job['status'] == 'Waiting' || $job['status'] == 'Pending') {
-                            $disp_seconds = 0;
-                        }
+                    if ($job['status'] == 'Waiting' || $job['status'] == 'Pending') {
+                        $disp_seconds = 0;
+                    }
 
-                        // Floor to minute for display consistency
-                        if ($disp_seconds >= 60) {
-                            $disp_seconds = floor($disp_seconds / 60) * 60;
-                        }
+                    // Floor to minute for display consistency
+                    if ($disp_seconds >= 60) {
+                        $disp_seconds = floor($disp_seconds / 60) * 60;
+                    }
 
-                        $disp_seconds = max(0, $disp_seconds);
+                    $disp_seconds = max(0, $disp_seconds);
 
-                        // Standard Time comparison
-                        $std_minutes = !empty($job['estimate_time']) ? $job['estimate_time'] : 0;
-                        $std_seconds = $std_minutes * 60;
+                    // Standard Time comparison
+                    $std_minutes = !empty($job['estimate_time']) ? $job['estimate_time'] : 0;
+                    $std_seconds = $std_minutes * 60;
 
-                        if ($disp_seconds > 0):
-                            $h = floor($disp_seconds / 3600);
-                            $m = floor(($disp_seconds % 3600) / 60);
+                    if ($disp_seconds > 0):
+                        $h = floor($disp_seconds / 3600);
+                        $m = floor(($disp_seconds % 3600) / 60);
 
-                            $is_over = ($std_seconds > 0 && $disp_seconds > $std_seconds);
-                            ?>
-                                <div
-                                    style="font-size: 0.8rem; color: #64748b; margin-top: 5px; display: flex; flex-direction: column; gap: 3px;">
-                                    <div style="display: flex; align-items: center; gap: 5px;">
-                                        <i class="fas fa-stopwatch"></i> ใช้เวลา:
-                                        <span style="<?= $is_over ? 'color: #ef4444; font-weight: bold;' : 'color: #10b981;' ?>">
-                                            <?= $h ?> ชม. <?= $m ?> นาที
-                                        </span>
-                                    </div>
-                                    <?php if ($std_minutes > 0):
-                                        $sd = floor($std_minutes / 1440);
-                                        $sh = floor(($std_minutes % 1440) / 60);
-                                        $sm = $std_minutes % 60;
-                                        ?>
-                                            <div style="font-size: 0.7rem; color: #94a3b8;">
-                                                (มาตรฐาน:
-                                                <?= $sd > 0 ? "{$sd} วัน " : "" ?>                         <?= $sh > 0 ? "{$sh} ชม." : "" ?>
-                                                <?= $sm > 0 ? " {$sm} น." : "" ?>)
-                                            </div>
-                                    <?php endif; ?>
+                        $is_over = ($std_seconds > 0 && $disp_seconds > $std_seconds);
+                        ?>
+                        <div
+                            style="font-size: 0.8rem; color: #64748b; margin-top: 5px; display: flex; flex-direction: column; gap: 3px;">
+                            <div style="display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-stopwatch"></i> ใช้เวลา:
+                                <span style="<?= $is_over ? 'color: #ef4444; font-weight: bold;' : 'color: #10b981;' ?>">
+                                    <?= $h ?> ชม. <?= $m ?> นาที
+                                </span>
+                            </div>
+                            <?php if ($std_minutes > 0):
+                                $sd = floor($std_minutes / 1440);
+                                $sh = floor(($std_minutes % 1440) / 60);
+                                $sm = $std_minutes % 60;
+                                ?>
+                                <div style="font-size: 0.7rem; color: #94a3b8;">
+                                    (มาตรฐาน:
+                                    <?= $sd > 0 ? "{$sd} วัน " : "" ?>             <?= $sh > 0 ? "{$sh} ชม." : "" ?>
+                                    <?= $sm > 0 ? " {$sm} น." : "" ?>)
                                 </div>
-                        <?php endif; ?>
-
-                        <div class="symptom-box"
-                            style="padding: 6px 10px; font-size: 0.85rem; opacity: 0.9; background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; margin-top: 8px;">
-                            <i class="fas fa-tag" style="color: #6366f1; margin-right: 5px; font-size: 0.85rem;"></i>
-                            <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
-                        </div>
-
-                        <div class="mechanic-badge-group" style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
-                            <?php
-                            $mechs = [];
-                            if (!empty($job['mechanic_details'])) {
-                                foreach (explode(',', $job['mechanic_details']) as $m_str) {
-                                    $parts = explode('|', $m_str);
-                                    if (count($parts) >= 2)
-                                        $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
-                                }
-                            } elseif (!empty($job['mechanic_name'])) {
-                                $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
-                            }
-
-                            if (empty($mechs)): ?>
-                                     <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
-                                        <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
-                                     </div>
-                            <?php else: ?>
-                                    <div style="display: flex; align-items: center;">
-                                        <?php foreach ($mechs as $i => $m):
-                                            $zIndex = 10 - $i;
-                                            $margin = $i > 0 ? '-10px' : '0';
-                                            ?>
-                                                <div title="<?= htmlspecialchars($m['name']) ?>" 
-                                                     style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
-                                                    <?php if (!empty($m['avatar'])): ?>
-                                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
-                                                    <?php else: ?>
-                                                            <span style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
-                                                    <?php endif; ?>
-                                                </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                    <?php if (count($mechs) == 1): ?>
-                                            <span style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
-                                    <?php endif; ?>
                             <?php endif; ?>
                         </div>
+                    <?php endif; ?>
 
-                        <div style="display: flex; gap: 8px;">
-                            <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn" style="flex-grow: 1;">
-                                ดูใบเสร็จ / ส่งมอบ
-                            </a>
-                            <a href="#" class="card-btn"
-                                style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
-                                onclick="confirmDelete(<?= $job['id'] ?>); return false;">
-                                <i class="fas fa-trash-alt"></i>
-                            </a>
-                        </div>
+                    <div class="symptom-box"
+                        style="padding: 6px 10px; font-size: 0.85rem; opacity: 0.9; background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; margin-top: 8px;">
+                        <i class="fas fa-tag" style="color: #6366f1; margin-right: 5px; font-size: 0.85rem;"></i>
+                        <?= !empty($job['job_type']) ? htmlspecialchars($job['job_type']) : 'ไม่ระบุประเภท' ?>
                     </div>
+
+                    <div class="mechanic-badge-group"
+                        style="display: flex; align-items: center; margin-top: 8px; min-height: 32px;">
+                        <?php
+                        $mechs = [];
+                        if (!empty($job['mechanic_details'])) {
+                            foreach (explode(',', $job['mechanic_details']) as $m_str) {
+                                $parts = explode('|', $m_str);
+                                if (count($parts) >= 2)
+                                    $mechs[] = ['id' => $parts[0], 'name' => $parts[1], 'avatar' => $parts[2] ?? ''];
+                            }
+                        } elseif (!empty($job['mechanic_name'])) {
+                            $mechs[] = ['id' => $job['mechanic_id'], 'name' => $job['mechanic_name'], 'avatar' => $job['mechanic_avatar'] ?? ''];
+                        }
+
+                        if (empty($mechs)): ?>
+                            <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-user-slash"></i> ยังไม่ระบุช่าง
+                            </div>
+                        <?php else: ?>
+                            <div style="display: flex; align-items: center;">
+                                <?php foreach ($mechs as $i => $m):
+                                    $zIndex = 10 - $i;
+                                    $margin = $i > 0 ? '-10px' : '0';
+                                    ?>
+                                    <div title="<?= htmlspecialchars($m['name']) ?>"
+                                        style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid white; background: #e2e8f0; overflow: hidden; z-index: <?= $zIndex ?>; margin-left: <?= $margin ?>; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                        <?php if (!empty($m['avatar'])): ?>
+                                            <img src="uploads/mechanics/<?= htmlspecialchars($m['avatar']) ?>"
+                                                style="width: 100%; height: 100%; object-fit: cover;">
+                                        <?php else: ?>
+                                            <span
+                                                style="font-size: 10px; font-weight: bold; color: #64748b;"><?= mb_substr($m['name'], 0, 1) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php if (count($mechs) == 1): ?>
+                                <span
+                                    style="margin-left: 8px; font-size: 0.85rem; font-weight: 500; color: #475569;"><?= htmlspecialchars($mechs[0]['name']) ?></span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <a href="jobs/update.php?id=<?= $job['id'] ?>" class="card-btn" style="flex-grow: 1;">
+                            ดูใบเสร็จ / ส่งมอบ
+                        </a>
+                        <a href="#" class="card-btn"
+                            style="width: 40px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: #ef4444;"
+                            onclick="confirmDelete(<?= $job['id'] ?>); return false;">
+                            <i class="fas fa-trash-alt"></i>
+                        </a>
+                    </div>
+                </div>
             <?php endforeach; ?>
 
             <?php if ($d_count > $d_limit): ?>
-                    <div style="text-align: center; padding: 16px;">
-                        <button onclick="toggleJobs('done', this)"
-                            style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); transition: all 0.3s ease; width: 100%;"
-                            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(16, 185, 129, 0.4)';"
-                            onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(16, 185, 129, 0.3)';">
-                            <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $d_count ?> งาน)
-                        </button>
-                    </div>
+                <div style="text-align: center; padding: 16px;">
+                    <button onclick="toggleJobs('done', this)"
+                        style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); transition: all 0.3s ease; width: 100%;"
+                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(16, 185, 129, 0.4)';"
+                        onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(16, 185, 129, 0.3)';">
+                        <i class="fas fa-eye"></i> ดูทั้งหมด (<?= $d_count ?> งาน)
+                    </button>
+                </div>
             <?php endif; ?>
         </div>
 

@@ -8,7 +8,7 @@ if (!isset($_GET['id'])) {
 
 $job_id = $_GET['id'];
 $stmt = $pdo->prepare("
-    SELECT j.*, v.license_plate, v.model_year, v.owner_name, v.phone, v.mileage 
+    SELECT j.*, v.license_plate, v.model_year, v.owner_name, v.phone, v.mileage, v.vin
     FROM jobs j 
     JOIN vehicles v ON j.vehicle_id = v.id 
     WHERE j.id = ?
@@ -104,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $owner_name = $_POST['owner_name'];
     $phone = $_POST['phone'];
     $mileage = !empty($_POST['mileage']) ? $_POST['mileage'] : null;
+    $vin = $_POST['vin'] ?? '';
 
     // Calculate Estimate Time
     $est_d = isset($_POST['estimate_day']) ? (int) $_POST['estimate_day'] : 0;
@@ -111,8 +112,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $est_m = isset($_POST['estimate_min']) ? (int) $_POST['estimate_min'] : 0;
     $estimate_time = ($est_d * 1440) + ($est_h * 60) + $est_m;
 
-    $pdo->prepare("UPDATE vehicles SET license_plate=?, model_year=?, owner_name=?, phone=?, mileage=? WHERE id=?")
-        ->execute([$license_plate, $model_year, $owner_name, $phone, $mileage, $job['vehicle_id']]);
+    $pdo->prepare("UPDATE vehicles SET license_plate=?, model_year=?, owner_name=?, phone=?, mileage=?, vin=? WHERE id=?")
+        ->execute([$license_plate, $model_year, $owner_name, $phone, $mileage, $vin, $job['vehicle_id']]);
 
     $sql = "UPDATE jobs SET status = ?, mechanic_id = ?, symptoms = ?, repair_code = ?, estimate_time = ?, job_type = ?";
 
@@ -204,26 +205,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $params = [$status, $mechanic_id, $symptoms, $repair_code, $estimate_time, $job_type];
 
     if ($status != $job['status']) {
-        $new_duration = isset($job['work_duration']) ? $job['work_duration'] : 0;
+        // ROBUST RECALCULATION: Calculate "Elapsed Time" from logs (Union of Intervals)
+        // This avoids double-counting (Man-Hours) and accumulator drift.
+        
+        // 1. Fetch all completed/closed logs for this job
+        $log_stmt = $pdo->prepare("SELECT started_at, COALESCE(ended_at, NOW()) as ended_at FROM job_mechanic_logs WHERE job_id = ? AND YEAR(started_at) >= 2000 ORDER BY started_at ASC");
+        $log_stmt->execute([$job_id]);
+        $logs = $log_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 1. If currently Fixing, accumulate time before changing status
-        if ($job['status'] == 'Fixing') {
-            if (!empty($job['last_session_start'])) {
-                // Determine start time based on what's available
-                $start_time = strtotime($job['last_session_start']);
-                $current_time = time();
+        // 2. Merge Intervals
+        $merged_intervals = [];
+        foreach ($logs as $log) {
+            $start = strtotime($log['started_at']);
+            $end = strtotime($log['ended_at']);
 
-                // Calculate difference, ensure non-negative
-                $diff = max(0, $current_time - $start_time);
-                $new_duration += $diff;
-            } elseif (!empty($job['started_at'])) {
-                // Legacy fallback
-                $start_time = strtotime($job['started_at']);
-                $current_time = time();
-                $diff = max(0, $current_time - $start_time);
-                $new_duration += $diff;
+            // Validate timestamps
+            if ($end < $start) continue;
+
+            if (empty($merged_intervals)) {
+                $merged_intervals[] = ['start' => $start, 'end' => $end];
+            } else {
+                $last = &$merged_intervals[count($merged_intervals) - 1];
+                if ($start <= $last['end']) {
+                    // Overlap: Extend end if needed
+                    $last['end'] = max($last['end'], $end);
+                } else {
+                    // No overlap: Add new interval
+                    $merged_intervals[] = ['start' => $start, 'end' => $end];
+                }
             }
         }
+
+        // 3. Sum Duration
+        $recalc_duration = 0;
+        foreach ($merged_intervals as $interval) {
+            $recalc_duration += ($interval['end'] - $interval['start']);
+        }
+        
+        $new_duration = $recalc_duration;
 
         // 2. Handle Target Status
         if ($status == 'Waiting') {
@@ -280,15 +299,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Calculate Job Duration from job's started_at to now (since we're just marking it Done)
             // Get the updated job data after we set finished_at
             // NEW LOGIC: Calculate actual duration from logs (excluding pauses)
-            $dur_sql = "SELECT SUM(TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, NOW()))) as total_seconds 
-                        FROM job_mechanic_logs 
-                        WHERE job_id = ? AND YEAR(started_at) >= 2000";
-            $dur_stmt = $pdo->prepare($dur_sql);
-            $dur_stmt->execute([$job_id]);
-            $job_seconds = (int) $dur_stmt->fetchColumn();
-            
-            if ($job_seconds < 0) $job_seconds = 0;
-            
+            // Use the calculated elapsed duration (Time Spent on Job)
+            // $new_duration is already calculated above (includes previous duration + current session diff)
+            $job_seconds = $new_duration;
+
             // Floor to minute for display consistency
             if ($job_seconds >= 60) {
                 $job_seconds = floor($job_seconds / 60) * 60;
@@ -296,9 +310,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Total Job Duration in minutes
             $total_minutes = floor($job_seconds / 60);
-            
+
             // Calculate split time (total / mechanic count)
-            $split_minutes = ($mech_count > 0) ? floor($total_minutes / $mech_count) : $total_minutes;
+            // Note: If using Elapsed Time, split time might mean "Employee Hours"?
+            // But user just wants the "Main Time" to be correct (15h). 
+            // Let's keep split logic as is (15h / 2 people = 7.5h each? or just show 15h?)
+            // Usually split is Man-Hours / People. 
+            // If we show Elapsed Time 15h. Split might not be relevant or should be 15h.
+            // Let's set split to total for now as "Time per person if working alone" which is same as elapsed.
+            $split_minutes = $total_minutes;
 
             // Calculate formatted standard text
             $st_d = floor($std_time_mins / 1440);
@@ -374,7 +394,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         body {
             font-family: 'Sarabun', sans-serif;
-            background-color: var(--bg-body);
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
             margin: 0;
             color: var(--text-main);
             line-height: 1.6;
@@ -650,6 +672,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <option value="NEW BYD ATTO 3">
                             <option value="NEW BYD DOLPHIN">
                         </datalist>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-barcode"></i> เลขตัวถัง (VIN)</label>
+                        <input type="text" name="vin" value="<?= htmlspecialchars($job['vin'] ?? '') ?>"
+                            placeholder="ระบุเลขตัวถัง">
                     </div>
 
                     <div class="form-group">

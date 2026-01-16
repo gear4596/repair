@@ -167,17 +167,23 @@ $stmt = $pdo->prepare("
                    (j.status != 'Done' AND jml2.ended_at IS NULL)
                )
            ) AS mechanic_names,
-            (
-                SELECT SUM(session_seconds)
-                FROM (
-                    SELECT DISTINCT started_at, COALESCE(ended_at, NOW()) as end_at,
-                           TIMESTAMPDIFF(SECOND, started_at, COALESCE(ended_at, NOW())) as session_seconds,
-                           job_id
-                    FROM job_mechanic_logs
-                    WHERE YEAR(started_at) >= 2000
-                ) as sessions
-                WHERE sessions.job_id = j.id
-            ) AS total_seconds
+                   (
+                       CASE 
+                           WHEN j.status = 'Fixing' THEN 
+                               COALESCE(j.work_duration, 0) + 
+                               TIMESTAMPDIFF(SECOND, 
+                                   COALESCE(j.last_session_start, (SELECT MIN(started_at) FROM job_mechanic_logs WHERE job_id = j.id AND ended_at IS NULL)), 
+                                   NOW()
+                               )
+                           ELSE 
+                               COALESCE(j.work_duration, 0)
+                       END
+                   ) AS total_seconds,
+                    (
+                        SELECT MIN(started_at)
+                        FROM job_mechanic_logs
+                        WHERE job_id = j.id AND YEAR(started_at) >= 2000
+                    ) AS actual_start_times
     FROM jobs j
     LEFT JOIN vehicles v ON j.vehicle_id = v.id
     $where_sql 
@@ -328,12 +334,22 @@ $grand_total_seconds = array_sum(array_column($mechanic_stats, 'total_seconds'))
 $chart_mech_names = [];
 $chart_mech_time = [];
 $chart_mech_jobs = [];
+$chart_mech_avatars = []; // Array for avatar URLs
+
 // Take top 5 or all? Let's show all active ones to fit the graph
 foreach ($mechanic_stats as $stat) {
     // Optional: Filter out zero activity if desired, but user asked for "each mechanic"
     $chart_mech_names[] = $stat['name'];
     $chart_mech_time[] = round($stat['total_seconds'] / 3600, 4); // Hours with 4 decimals (for accurate minute conversion)
     $chart_mech_jobs[] = $stat['job_count'];
+
+    // Prepare avatar URL
+    if (!empty($stat['avatar'])) {
+        $chart_mech_avatars[] = '../uploads/mechanics/' . $stat['avatar'];
+    } else {
+        // Use UI Avatars as fallback
+        $chart_mech_avatars[] = 'https://ui-avatars.com/api/?name=' . urlencode($stat['name']) . '&background=e2e8f0&color=64748b&size=64';
+    }
 }
 
 // Thai Months
@@ -414,7 +430,8 @@ if (!empty($day)) {
 // Flatten series for JSON
 $chart_hours_series = array_values($chart_hours_series);
 $chart_hours_series = array_map(function ($val) {
-    return round($val, 2); }, $chart_hours_series);
+    return round($val, 2);
+}, $chart_hours_series);
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -521,8 +538,8 @@ $chart_hours_series = array_map(function ($val) {
 
         /* Premium Soft Gradient Background */
         body {
-            /* Soft Slate -> Blue -> Sky Fade (Increased intensity) */
-            background: linear-gradient(135deg, #F1F5F9 0%, #DBEAFE 50%, #E0F2FE 100%);
+            /* Cool Grey (Masculine Tech Theme) */
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
             background-attachment: fixed;
         }
 
@@ -648,8 +665,8 @@ $chart_hours_series = array_map(function ($val) {
                     </div>
 
                     <!-- Jobs -->
-                    <div
-                        class="bg-white p-6 rounded-3xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] border border-slate-100 hover-card group cursor-default relative overflow-hidden">
+                    <a href="all_jobs.php?filter_month=<?= $month ?>&filter_year=<?= $year ?>"
+                        class="bg-white p-6 rounded-3xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] border border-slate-100 hover-card group cursor-pointer relative overflow-hidden block">
                         <div
                             class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity transform group-hover:scale-110 duration-500">
                             <span class="material-symbols-rounded text-8xl text-indigo-600">assignment_turned_in</span>
@@ -659,6 +676,8 @@ $chart_hours_series = array_map(function ($val) {
                                 class="p-3.5 rounded-2xl bg-indigo-100 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300 shadow-sm ring-1 ring-indigo-200/50">
                                 <span class="material-symbols-rounded">assignment</span>
                             </div>
+                            <span
+                                class="text-xs text-slate-400 font-medium bg-slate-100 px-2 py-1 rounded-full">คลิกเพื่อดูรายการ</span>
                         </div>
                         <div class="relative z-10">
                             <p class="text-slate-500 text-sm font-bold uppercase tracking-wider">งานซ่อมทั้งหมด
@@ -669,7 +688,7 @@ $chart_hours_series = array_map(function ($val) {
                                 <?php echo $job_count; ?> <span class="text-lg text-slate-400 font-medium">งาน</span>
                             </h3>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Man-Hours -->
                     <div onclick="openWorkHoursModal()"
@@ -691,15 +710,17 @@ $chart_hours_series = array_map(function ($val) {
                             <h3
                                 class="text-3xl font-bold text-slate-800 mt-2 tracking-tight group-hover:text-orange-700 transition-colors">
                                 <?php
-                                $total_hours = floor($grand_total_seconds / 3600);
-                                $total_minutes = floor($grand_total_seconds / 60);
+                                $hours = floor($grand_total_seconds / 3600);
+                                $minutes = floor(($grand_total_seconds % 3600) / 60);
 
-                                if ($total_hours > 0) {
-                                    echo $total_hours;
-                                    ?> <span class="text-lg text-slate-400 font-medium">ชม.</span><?php
-                                } else {
-                                    echo $total_minutes;
-                                    ?> <span class="text-lg text-slate-400 font-medium">นาที</span><?php
+                                if ($hours > 0) {
+                                    echo $hours;
+                                    echo " <span class='text-lg text-slate-400 font-medium'>ชม.</span> ";
+                                }
+
+                                if ($minutes > 0 || $hours == 0) {
+                                    echo $minutes;
+                                    echo " <span class='text-lg text-slate-400 font-medium'>น.</span>";
                                 }
                                 ?>
                             </h3>
@@ -963,64 +984,71 @@ $chart_hours_series = array_map(function ($val) {
                                     </div>
                                 </div>
                                 <div class="overflow-x-auto">
-                                    <table class="w-full text-left">
+                                    <table class="w-full text-left border-collapse">
                                         <thead>
                                             <tr
-                                                class="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                                                <th class="px-6 py-4 w-[45%]">ชื่อช่าง</th>
-                                                <th class="px-6 py-4 text-center w-[15%]">รับผิดชอบ</th>
-                                                <th class="px-6 py-4 text-center w-[40%]">เวลาจริง</th>
+                                                class="bg-slate-100/50 text-slate-600 text-[13px] font-bold uppercase tracking-wider border-b border-slate-200">
+                                                <th class="px-6 py-4 w-[50%] first:pl-8 rounded-tl-xl">ชื่อช่าง</th>
+                                                <th class="px-6 py-4 text-center w-[20%] whitespace-nowrap">งานที่ทำ
+                                                </th>
+                                                <th class="px-6 py-4 text-center w-[30%] rounded-tr-xl">เวลาทำงานจริง
+                                                </th>
                                             </tr>
                                         </thead>
-                                        <tbody class="divide-y divide-slate-100">
+                                        <tbody class="divide-y divide-slate-100 bg-white">
                                             <?php foreach ($mechanic_stats as $stat):
                                                 $sec = $stat['total_seconds'];
-
-                                                // New simple format logic (No Days)
                                                 $mins = floor($sec / 60);
-
                                                 $h = floor($mins / 60);
                                                 $m = $mins % 60;
-
                                                 $time_str = "";
                                                 if ($h > 0)
-                                                    $time_str .= "{$h} ชม. ";
+                                                    $time_str .= "{$h} <span class='text-[11px] text-slate-400 font-normal mr-1'>ชม.</span> ";
                                                 if ($m > 0 || $h == 0)
-                                                    $time_str .= "{$m} น.";
+                                                    $time_str .= "{$m} <span class='text-[11px] text-slate-400 font-normal'>น.</span>";
                                                 ?>
-                                                <tr class="hover:bg-slate-50/80 transition-colors group cursor-default">
-                                                    <td class="px-6 py-4">
-                                                        <div class="flex items-center gap-3">
-                                                            <div class="relative">
+                                                <tr onclick="window.location.href='mechanic_profile.php?id=<?php echo $stat['id']; ?>'"
+                                                    class="hover:bg-indigo-50/40 transition-all duration-200 group cursor-pointer last:rounded-b-2xl relative">
+                                                    <td class="px-6 py-4 first:pl-8">
+                                                        <div class="flex items-center gap-4">
+                                                            <div
+                                                                class="relative transition-transform duration-300 group-hover:scale-110">
                                                                 <?php if (!empty($stat['avatar'])): ?>
                                                                     <img src="../uploads/mechanics/<?php echo htmlspecialchars($stat['avatar']); ?>"
                                                                         alt="<?php echo htmlspecialchars($stat['name']); ?>"
-                                                                        class="w-10 h-10 rounded-full object-cover border-2 border-white ring-1 ring-slate-100 shadow-sm">
+                                                                        class="w-11 h-11 rounded-full object-cover border-[3px] border-white shadow-md ring-1 ring-slate-100">
                                                                 <?php else: ?>
                                                                     <div
-                                                                        class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 font-bold group-hover:bg-indigo-500 group-hover:text-white transition-all duration-300 shadow-sm border-2 border-white ring-1 ring-slate-100">
+                                                                        class="w-11 h-11 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center text-slate-500 font-bold shadow-md border-[3px] border-white ring-1 ring-slate-100">
                                                                         <?php echo mb_substr($stat['name'], 0, 1); ?>
                                                                     </div>
                                                                 <?php endif; ?>
                                                             </div>
-                                                            <a href="mechanic_profile.php?id=<?php echo $stat['id']; ?>"
-                                                                class="font-semibold text-slate-700 hover:text-indigo-600 transition-colors hover:underline">
-                                                                <?php echo htmlspecialchars($stat['name']); ?>
-                                                            </a>
+                                                            <div class="flex flex-col">
+                                                                <span
+                                                                    class="font-bold text-slate-700 text-[15px] group-hover:text-indigo-600 transition-colors">
+                                                                    <?php echo htmlspecialchars($stat['name']); ?>
+                                                                </span>
+                                                                <span
+                                                                    class="text-[11px] text-slate-400 font-medium tracking-wide">Mechanic</span>
+                                                            </div>
                                                         </div>
                                                     </td>
                                                     <td class="px-6 py-4 text-center">
-                                                        <span
-                                                            class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold shadow-sm border border-indigo-100">
+                                                        <div
+                                                            class="inline-flex items-center justify-center min-w-[32px] h-[32px] bg-indigo-50 text-indigo-600 rounded-lg text-sm font-bold shadow-sm border border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white group-hover:border-indigo-600 transition-all duration-300">
                                                             <?php echo $stat['job_count']; ?>
-                                                        </span>
+                                                        </div>
                                                     </td>
-                                                    <td
-                                                        class="px-6 py-4 text-center font-medium text-slate-600 whitespace-nowrap">
-                                                        <div class="flex items-center justify-center gap-1">
+                                                    <td class="px-6 py-4 text-center">
+                                                        <div
+                                                            class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-50 border border-slate-100 group-hover:border-indigo-100 group-hover:bg-white group-hover:shadow-sm transition-all duration-300">
                                                             <span
-                                                                class="material-symbols-rounded text-[16px] text-slate-400">timer</span>
-                                                            <?php echo $time_str; ?>
+                                                                class="material-symbols-rounded text-[18px] text-slate-400 group-hover:text-indigo-500 transition-colors">schedule</span>
+                                                            <span
+                                                                class="font-semibold text-slate-600 text-sm tracking-wide whitespace-nowrap">
+                                                                <?php echo $time_str; ?>
+                                                            </span>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1168,28 +1196,15 @@ $chart_hours_series = array_map(function ($val) {
             }],
             chart: {
                 type: 'bar',
-                height: 380,
+                height: 400, // Increased height slightly for breathing room
                 toolbar: { show: false },
                 fontFamily: 'Sarabun, sans-serif',
                 animations: {
                     enabled: true,
                     easing: 'easeinout',
                     speed: 800,
-                    animateGradually: {
-                        enabled: true,
-                        delay: 150
-                    },
-                    dynamicAnimation: {
-                        enabled: true,
-                        speed: 350
-                    }
-                },
-                dropShadow: {
-                    enabled: true,
-                    top: 3,
-                    left: 0,
-                    blur: 6,
-                    opacity: 0.15
+                    animateGradually: { enabled: true, delay: 150 },
+                    dynamicAnimation: { enabled: true, speed: 350 }
                 }
             },
             colors: ['#8b5cf6', '#f59e0b'],
@@ -1209,34 +1224,29 @@ $chart_hours_series = array_map(function ($val) {
             plotOptions: {
                 bar: {
                     horizontal: true,
-                    dataLabels: { position: 'top' },
-                    borderRadius: 10,
-                    borderRadiusApplication: 'end',
-                    barHeight: '70%',
-                    columnWidth: '70%',
-                    distributed: false
+                    dataLabels: { position: 'top' }, // Labels at the end
+                    borderRadius: 6,
+                    barHeight: '60%', // Thinner bars for elegance
+                    columnWidth: '60%',
                 }
             },
             dataLabels: {
                 enabled: true,
-                offsetX: 50,
+                textAnchor: 'start', // Align text start
+                offsetX: 10,  // Push slightly right from bar end
                 style: {
                     fontSize: '13px',
-                    colors: ['#1e293b'],
-                    fontWeight: 700
+                    colors: ['#475569'], // Slate 600 - Clean dark text
+                    fontWeight: 600,
+                    fontFamily: 'Sarabun, sans-serif',
                 },
                 background: {
-                    enabled: true,
-                    foreColor: '#fff',
-                    padding: 6,
-                    borderRadius: 6,
-                    borderWidth: 0,
-                    opacity: 0.9,
-                    dropShadow: {
-                        enabled: false
-                    }
+                    enabled: false, // NO BOX BACKGROUND
                 },
                 formatter: function (val, opt) {
+                    // Hide 0 values to clean up "0 hr / 0 jobs" piles
+                    if (val == 0) return "";
+
                     if (opt.seriesIndex === 0) {
                         if (val > 0 && val < 1) {
                             var mins = val * 60;
@@ -1250,15 +1260,15 @@ $chart_hours_series = array_map(function ($val) {
             },
             stroke: {
                 show: true,
-                width: 2,
-                colors: ['transparent']
+                width: 1,
+                colors: ['#fff']
             },
             xaxis: {
                 categories: <?php echo json_encode($chart_mech_names); ?>,
                 labels: {
                     style: {
                         colors: '#64748b',
-                        fontSize: '12px',
+                        fontSize: '13px',
                         fontWeight: 500
                     }
                 },
@@ -1269,22 +1279,21 @@ $chart_hours_series = array_map(function ($val) {
                 labels: {
                     style: {
                         fontSize: '14px',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         fontFamily: 'Sarabun, sans-serif',
                         colors: '#334155'
-                    },
-                    offsetX: 0
+                    }
                 }
             },
             grid: {
-                borderColor: '#e2e8f0',
-                strokeDashArray: 0,
+                borderColor: '#f1f5f9', // Very light grid
+                strokeDashArray: 4,
                 xaxis: { lines: { show: true } },
-                yaxis: { lines: { show: false } },
-                padding: { left: 10, right: 20 }
+                yaxis: { lines: { show: false } }, // No horizontal lines between bars
+                padding: { left: 10, right: 30 } // Right padding for labels
             },
             tooltip: {
-                theme: 'dark',
+                theme: 'light', // Clean light tooltip
                 style: {
                     fontSize: '13px',
                     fontFamily: 'Sarabun, sans-serif'
@@ -1305,32 +1314,10 @@ $chart_hours_series = array_map(function ($val) {
             },
             legend: {
                 position: 'top',
-                horizontalAlign: 'center',
-                fontSize: '14px',
-                fontWeight: 600,
-                markers: {
-                    width: 14,
-                    height: 14,
-                    radius: 4,
-                    offsetX: -4
-                },
-                itemMargin: { horizontal: 15, vertical: 8 },
-                labels: {
-                    colors: '#334155'
-                }
-            },
-            states: {
-                hover: {
-                    filter: {
-                        type: 'darken',
-                        value: 0.9
-                    }
-                },
-                active: {
-                    filter: {
-                        type: 'none'
-                    }
-                }
+                horizontalAlign: 'right', // Align legend right
+                fontFamily: 'Sarabun, sans-serif',
+                markers: { radius: 12 }, // Circular markers
+                itemMargin: { horizontal: 10 }
             }
         };
 
@@ -1484,7 +1471,8 @@ $chart_hours_series = array_map(function ($val) {
         onclick="if(event.target === this) closeWorkHoursModal()">
         <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center">
             <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
-            <div class="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-0 overflow-hidden transform transition-all">
+            <div
+                class="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-0 overflow-hidden transform transition-all">
                 <!-- Header -->
                 <div class="bg-gradient-to-r from-orange-500 to-amber-600 px-6 py-5">
                     <div class="flex items-center justify-between">
@@ -1494,11 +1482,13 @@ $chart_hours_series = array_map(function ($val) {
                             </div>
                             <div>
                                 <h3 class="text-xl font-bold text-white"><?= $chart_title ?></h3>
-                                <p class="text-sm text-orange-100">รวมเวลาทั้งหมด: <?= 
-                                    (floor($grand_total_seconds / 3600) > 0) ? 
-                                    floor($grand_total_seconds / 3600) . ' ชม.' : 
-                                    floor($grand_total_seconds / 60) . ' นาที' 
-                                ?></p>
+                                <p class="text-sm text-orange-100">รวมเวลาทั้งหมด:
+                                    <?=
+                                        (floor($grand_total_seconds / 3600) > 0) ?
+                                        floor($grand_total_seconds / 3600) . ' ชม.' :
+                                        floor($grand_total_seconds / 60) . ' นาที'
+                                        ?>
+                                </p>
                             </div>
                         </div>
                         <button onclick="closeWorkHoursModal()"
@@ -1528,7 +1518,7 @@ $chart_hours_series = array_map(function ($val) {
         function openWorkHoursModal() {
             document.getElementById('workHoursModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
-            
+
             // Render Chart if not already rendered
             if (!window.workHoursChartRendered) {
                 renderWorkHoursChart();
@@ -1630,4 +1620,5 @@ $chart_hours_series = array_map(function ($val) {
         }
     </script>
 </body>
+
 </html>

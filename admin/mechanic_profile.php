@@ -30,7 +30,6 @@ if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     }
 }
 
-// Fetch mechanic info
 $mech_stmt = $pdo->prepare("SELECT * FROM mechanics WHERE id = ?");
 $mech_stmt->execute([$mechanic_id]);
 $mechanic = $mech_stmt->fetch();

@@ -109,10 +109,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <style>
         body {
             font-family: 'Sarabun', sans-serif;
-            background-color: #f1f5f9;
-            background-image:
-                radial-gradient(at 0% 0%, hsla(215, 90%, 92%, 1) 0, transparent 55%),
-                radial-gradient(at 100% 0%, hsla(210, 90%, 92%, 1) 0, transparent 55%);
+            background: linear-gradient(135deg, #e2e8f0 0%, #a5b4fc 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
         }
 
         .material-symbols-rounded {

@@ -185,41 +185,13 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
 
         body {
             font-family: 'Sarabun', sans-serif;
-            background: linear-gradient(135deg, #c7d2fe 0%, #e9d5ff 50%, #fbcfe8 100%);
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
             background-attachment: fixed;
             min-height: 100vh;
             position: relative;
         }
 
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background:
-                radial-gradient(ellipse at 20% 0%, rgba(99, 102, 241, 0.15) 0, transparent 50%),
-                radial-gradient(ellipse at 80% 0%, rgba(219, 39, 119, 0.15) 0, transparent 50%),
-                radial-gradient(ellipse at 50% 50%, rgba(139, 92, 246, 0.15) 0, transparent 60%),
-                radial-gradient(ellipse at 0% 100%, rgba(79, 70, 229, 0.15) 0, transparent 50%),
-                radial-gradient(ellipse at 100% 100%, rgba(192, 38, 211, 0.15) 0, transparent 50%);
-            pointer-events: none;
-            z-index: -1;
-        }
 
-        body::after {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-            opacity: 0.03;
-            pointer-events: none;
-            z-index: -1;
-        }
 
         .material-symbols-rounded {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -251,7 +223,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
             <?php // Tabs moved to sidebar ?>
 
             <main class="flex-1 overflow-y-auto p-4 md:p-6 no-scrollbar scroll-smooth">
-                <div class="max-w-5xl mx-auto space-y-5">
+                <div class="max-w-4xl mx-auto space-y-5">
 
                     <!-- Page Title -->
                     <div>
@@ -271,7 +243,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
 
                             <!-- Add Mechanic Card -->
                             <div
-                                class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-5">
+                                class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-4">
                                 <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
                                     <span
                                         class="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-lg flex items-center justify-center">
@@ -300,7 +272,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
 
                             <!-- Mechanics Grid -->
                             <div
-                                class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-5">
+                                class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-4">
                                 <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
                                     <span
                                         class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-lg flex items-center justify-center">
@@ -316,7 +288,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
                                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                                         <?php foreach ($mechanics as $m): ?>
                                             <div
-                                                class="group bg-gradient-to-b from-slate-50 to-white border border-slate-100 rounded-2xl p-5 text-center hover:shadow-xl hover:shadow-indigo-100/50 hover:border-indigo-200 transition-all duration-300 hover:-translate-y-1">
+                                                class="group bg-gradient-to-b from-slate-50 to-white border border-slate-100 rounded-2xl p-4 text-center hover:shadow-xl hover:shadow-indigo-100/50 hover:border-indigo-200 transition-all duration-300 hover:-translate-y-1">
                                                 <div class="relative inline-block mb-3">
                                                     <img src="<?= $m['avatar'] ? '../uploads/mechanics/' . $m['avatar'] : 'https://ui-avatars.com/api/?name=' . urlencode($m['name']) . '&background=6366f1&color=fff&size=128' ?>"
                                                         class="w-14 h-14 rounded-full object-cover border-2 border-white shadow-md group-hover:border-indigo-100 transition-all">
@@ -357,7 +329,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
 
                             <!-- Add Model Card -->
                             <div
-                                class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-5">
+                                class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-4">
                                 <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
                                     <span
                                         class="bg-amber-100 text-amber-600 w-8 h-8 rounded-lg flex items-center justify-center">
@@ -384,7 +356,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
                             <!-- Models Table -->
                             <div
                                 class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 overflow-hidden">
-                                <div class="p-5 border-b border-slate-100">
+                                <div class="p-4 border-b border-slate-100">
                                     <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                                         <span
                                             class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-lg flex items-center justify-center">
@@ -443,7 +415,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
 
                         <!-- Add Type Card -->
                         <div
-                            class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-5">
+                            class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 p-4">
                             <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
                                 <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-lg flex items-center justify-center">
                                     <span class="material-symbols-rounded text-[18px]">add_circle</span>
@@ -469,7 +441,7 @@ $active_tab = isset($_GET['tab']) ? $_GET['tab'] : 'mechanics';
                         <!-- Types Table -->
                         <div
                             class="bg-white rounded-2xl shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] border border-slate-100 overflow-hidden">
-                            <div class="p-5 border-b border-slate-100">
+                            <div class="p-4 border-b border-slate-100">
                                 <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                                     <span
                                         class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-lg flex items-center justify-center">
