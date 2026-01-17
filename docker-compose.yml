@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: repair_app
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_NAME: repair_system
+      DB_USER: repair_user
+      DB_PASS: repair_password
+    volumes:
+      - .:/var/www/html
+    networks:
+      - repair-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: repair_nginx
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - repair-network
+
+  db:
+    image: mariadb:10.6
+    container_name: repair_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: repair_system
+      MYSQL_USER: repair_user
+      MYSQL_PASSWORD: repair_password
+      MYSQL_ROOT_PASSWORD: root_password
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - repair-network
+
+networks:
+  repair-network:
+    driver: bridge
+
+volumes:
+  db_data:

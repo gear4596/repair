@@ -1,8 +1,9 @@
 <?php
-$host = 'localhost';
-$dbname = 'repair_system';
-$username = 'root';
-$password = '';
+// Environment variables for Docker/VPS (with local fallbacks)
+$host = getenv('DB_HOST') ?: 'localhost';
+$dbname = getenv('DB_NAME') ?: 'repair_system';
+$username = getenv('DB_USER') ?: 'root';
+$password = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
 
 date_default_timezone_set('Asia/Bangkok');
 
